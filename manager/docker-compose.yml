@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  manager:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - CLOUDSTACK_API_URL=${CLOUDSTACK_API_URL}
+      - CLOUDSTACK_API_KEY=${CLOUDSTACK_API_KEY}
+      - CLOUDSTACK_SECRET_KEY=${CLOUDSTACK_SECRET_KEY}
+      - SSH_USERNAME=${SSH_USERNAME:-root}
+      - SSH_KEY_PATH=/root/.ssh/id_rsa
+      - AGENT_PORT=${AGENT_PORT:-8443}
+    volumes:
+      - ${SSH_KEY_PATH:-~/.ssh/id_rsa}:/root/.ssh/id_rsa:ro
+    restart: unless-stopped

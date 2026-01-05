@@ -2,7 +2,7 @@
 
 **A host-based backup solution for KVM virtual machines, leveraging QEMU/libvirt dirty bitmaps for efficient incremental backups. Designed for integration with Apache CloudStack.**
 
-This project provides a complete solution for backing up and restoring KVM-based virtual machines. It includes a backup agent that runs on each KVM host, a command-line interface (CLI) for manual operations, and a REST API for integration with cloud orchestration platforms like CloudStack.
+This project provides a complete solution for backing up and restoring KVM-based virtual machines. It includes a backup agent that runs on each KVM host, a command-line interface (CLI) for manual operations, a REST API for integration with cloud orchestration platforms, and a **web-based management UI** for centralized agent deployment.
 
 ## Features
 
@@ -14,6 +14,7 @@ This project provides a complete solution for backing up and restoring KVM-based
 -   **Disaster Recovery Ready**: Includes capabilities for replicating backups to a remote site for disaster recovery.
 -   **Command-Line Interface**: A powerful CLI for manual backup, restore, and management operations.
 -   **REST API**: A simple REST API for programmatic control and integration.
+-   **Web Management UI**: Centralized dashboard to deploy and monitor backup agents across all KVM hosts.
 
 ## Architecture
 
@@ -22,29 +23,61 @@ The solution consists of the following components:
 -   **Backup Agent (`simnet-backup-agent`)**: A daemon that runs on each KVM host. It communicates with libvirt to manage the backup lifecycle of VMs on that host.
 -   **CLI (`simnet-backup`)**: A command-line tool for interacting with the backup agent to perform backups, restores, and other management tasks.
 -   **CloudStack Integration Layer**: A component within the backup agent that communicates with the CloudStack API to map CloudStack VMs to libvirt domains and manage backup metadata.
+-   **Management UI (`manager/`)**: A web application for centralized agent deployment and monitoring.
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                      SIMNET Backup Manager UI                        │
+│                    (Centralized Management)                          │
+└───────────────────────────────┬─────────────────────────────────────┘
+                                │
+            ┌───────────────────┼───────────────────┐
+            │                   │                   │
+            ▼                   ▼                   ▼
+    ┌───────────────┐   ┌───────────────┐   ┌───────────────┐
+    │   KVM Host 1  │   │   KVM Host 2  │   │   KVM Host N  │
+    │ ┌───────────┐ │   │ ┌───────────┐ │   │ ┌───────────┐ │
+    │ │  Backup   │ │   │ │  Backup   │ │   │ │  Backup   │ │
+    │ │  Agent    │ │   │ │  Agent    │ │   │ │  Agent    │ │
+    │ └───────────┘ │   │ └───────────┘ │   │ └───────────┘ │
+    │       │       │   │       │       │   │       │       │
+    │       ▼       │   │       ▼       │   │       ▼       │
+    │  ┌─────────┐  │   │  ┌─────────┐  │   │  ┌─────────┐  │
+    │  │ libvirt │  │   │  │ libvirt │  │   │  │ libvirt │  │
+    │  │  QEMU   │  │   │  │  QEMU   │  │   │  │  QEMU   │  │
+    │  └─────────┘  │   │  └─────────┘  │   │  └─────────┘  │
+    └───────────────┘   └───────────────┘   └───────────────┘
+```
 
 For a detailed architecture overview, please refer to the [design document](docs/design_document.md).
 
-## Getting Started
+## Quick Start
 
-### Prerequisites
+### Option 1: Deploy via Management UI (Recommended)
 
--   A KVM host running a supported Linux distribution (e.g., Ubuntu, CentOS).
--   Python 3.8+.
--   QEMU/KVM and libvirt installed.
+1. **Start the Management UI**:
 
-### Installation
+    ```bash
+    cd manager
+    docker-compose up -d
+    ```
+
+2. **Access the UI** at `http://localhost:5000`
+
+3. **Configure CloudStack connection** in the settings
+
+4. **Deploy agents** to your KVM hosts with one click
+
+### Option 2: Manual Installation
 
 1.  **Clone the repository**:
 
     ```bash
-    git clone https://github.com/simnet/simnet-backup.git
+    git clone https://github.com/SimnetInc/simnet-backup.git
     cd simnet-backup
     ```
 
-2.  **Run the installation script**:
-
-    The `install.sh` script will install the necessary dependencies, set up the virtual environment, and install the backup agent.
+2.  **Run the installation script** on each KVM host:
 
     ```bash
     sudo ./scripts/install.sh
@@ -52,7 +85,7 @@ For a detailed architecture overview, please refer to the [design document](docs
 
 3.  **Configure the agent**:
 
-    Edit the configuration file at `/etc/simnet-backup/config.json` to match your environment. At a minimum, you should configure the CloudStack API settings if you are using it.
+    Edit the configuration file at `/etc/simnet-backup/config.json`:
 
     ```json
     {
@@ -68,6 +101,17 @@ For a detailed architecture overview, please refer to the [design document](docs
     sudo systemctl start simnet-backup-agent
     sudo systemctl enable simnet-backup-agent
     ```
+
+## Management UI
+
+The management UI provides a centralized dashboard for:
+
+- **Host Discovery**: Automatically lists all KVM hosts from CloudStack
+- **Agent Status Monitoring**: Real-time status of backup agents on each host
+- **One-Click Deployment**: Deploy agents to hosts with a single click
+- **Progress Tracking**: Real-time deployment progress with detailed status
+
+See [manager/README.md](manager/README.md) for detailed documentation.
 
 ## Usage
 
@@ -117,6 +161,27 @@ curl -k -X POST https://localhost:8443/api/v1/backup \
 
 ```bash
 curl -k https://localhost:8443/api/v1/vm/<cloudstack-vm-id>/backups
+```
+
+## Project Structure
+
+```
+simnet-backup/
+├── simnet_backup/          # Python backup agent package
+│   ├── agent.py            # Main agent daemon
+│   ├── backup.py           # Backup operations
+│   ├── restore.py          # Restore operations
+│   ├── bitmap.py           # Dirty bitmap management
+│   ├── cloudstack.py       # CloudStack integration
+│   └── cli.py              # Command-line interface
+├── manager/                # Web management UI
+│   ├── backend/            # Flask API server
+│   ├── frontend/           # Vue.js frontend
+│   ├── Dockerfile          # Container build
+│   └── docker-compose.yml  # Easy deployment
+├── scripts/                # Installation scripts
+├── docs/                   # Documentation
+└── tests/                  # Test suite
 ```
 
 ## Development
