@@ -1,0 +1,14 @@
+# Core dependencies
+requests>=2.25.0
+flask>=2.0.0
+
+# Optional dependencies (install on KVM hosts)
+# libvirt-python>=8.0.0
+# libnbd>=1.10.0
+
+# Development dependencies
+pytest>=7.0.0
+pytest-cov>=4.0.0
+black>=22.0.0
+flake8>=5.0.0
+mypy>=0.990
